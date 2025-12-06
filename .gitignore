@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyc
+
+
+# Local env vars
+.env
+.env.*
+
+# Data Lake (Shopify exports, JSON, etc.)
+src/data/
+!src/data/.gitkeep
+!src/data/raw/.gitkeep
+
+# VSCode 
+.vscode/
