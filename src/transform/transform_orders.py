@@ -2,7 +2,7 @@ from pathlib import Path
 import json
 import csv
 
-# Resolve base dir as src/ (same pattern as  orders script)
+# Resolve base dir as src/ (same pattern as orders script)
 BASE_DIR = Path(__file__).resolve().parents[1]
 
 RAW_DIR = BASE_DIR / "data" / "raw"
