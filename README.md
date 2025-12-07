@@ -22,7 +22,7 @@ End-to-end Shopify ETL pipeline built with Python & MongoDB, designed for ingest
 
 ## Structure
 
-- `src/solo_pipeline/`
+- `src/`
   - `config.py` – config loading (API keys, DB URL).
   - `shopify_client.py` – Shopify API wrapper (orders, customers, line items).
   - `mongo_client.py` – MongoDB connection helpers.
