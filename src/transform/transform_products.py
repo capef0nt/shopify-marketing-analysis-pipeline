@@ -1,88 +1,58 @@
-from pathlib import Path
 import json
 import csv
+from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parents[1]
+RAW_PATH = BASE_DIR / "data/raw/products_raw.json"
+OUTPUT_DIR = BASE_DIR / "data/processed"
+PRODUCTS_CSV = OUTPUT_DIR / "products_dim.csv"
+VARIANTS_CSV = OUTPUT_DIR / "variants_dim.csv"
 
-RAW_DIR = BASE_DIR / "data" / "raw"
-PROCESSED_DIR = BASE_DIR / "data" / "processed"
+def load_products():
+    with RAW_PATH.open("r", encoding="utf-8") as f:
+        return json.load(f)
 
-PRODUCTS_PATH = RAW_DIR / "products_raw.json"
-PRODUCTS_DIM_CSV = PROCESSED_DIR / "products_dim.csv"
-
-
-def load_products() -> list[dict]:
-    if not PRODUCTS_PATH.exists():
-        raise FileNotFoundError(f"Products file not found at {PRODUCTS_PATH}")
-
-    with PRODUCTS_PATH.open("r", encoding="utf-8") as f:
-        products = json.load(f)
-
-    if not isinstance(products, list):
-        raise ValueError("products_raw.json is not a list of products")
-
-    return products
-
-
-def build_products_dim(products: list[dict]) -> list[dict]:
-    rows: list[dict] = []
+def transform_products(products):
+    product_rows = []
+    variant_rows = []
 
     for p in products:
-        product_id = p.get("id")
-        title = p.get("title")
-        handle = p.get("handle")
-        product_type = p.get("product_type")
-        status = p.get("status")
-        vendor = p.get("vendor")
-        tags = p.get("tags") or ""
+        product_rows.append({
+            "product_id": p.get("id"),
+            "title": p.get("title"),
+            "product_type": p.get("product_type"),
+            "created_at": p.get("created_at"),
+            "published_at": p.get("published_at"),
+            "status": p.get("status"),
+            "tags": p.get("tags")
+        })
 
-        created_at = p.get("created_at")
-        updated_at = p.get("updated_at")
-        published_at = p.get("published_at")
+        for v in p.get("variants", []):
+            variant_rows.append({
+                "variant_id": v.get("id"),
+                "product_id": p.get("id"),
+                "sku": v.get("sku"),
+                "variant_title": v.get("title"),
+                "price": v.get("price"),
+                "option1": v.get("option1"),
+                "option2": v.get("option2"),
+                "option3": v.get("option3"),
+            })
 
-        variants = p.get("variants") or []
-        first_variant = variants[0] if variants else {}
-        default_price = first_variant.get("price")
-        default_sku = first_variant.get("sku")
+    return product_rows, variant_rows
 
-        row = {
-            "product_id": product_id,
-            "title": title,
-            "handle": handle,
-            "product_type": product_type,
-            "status": status,
-            "vendor": vendor,
-            "tags": tags,
-            "created_at": created_at,
-            "updated_at": updated_at,
-            "published_at": published_at,
-            "default_price": default_price,
-            "default_sku": default_sku,
-        }
-
-        rows.append(row)
-
-    return rows
-
-
-def save_products_dim(rows: list[dict]) -> None:
-    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
-
-    if not rows:
-        print("No products to save")
-        return
-
-    fieldnames = list(rows[0].keys())
-
-    with PRODUCTS_DIM_CSV.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
+def save_csv(rows, path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=rows[0].keys())
         writer.writeheader()
         writer.writerows(rows)
 
-    print(f"Saved {len(rows)} products to {PRODUCTS_DIM_CSV}")
-
-
 if __name__ == "__main__":
     products = load_products()
-    products_dim = build_products_dim(products)
-    save_products_dim(products_dim)
+    product_rows, variant_rows = transform_products(products)
+
+    save_csv(product_rows, PRODUCTS_CSV)
+    save_csv(variant_rows, VARIANTS_CSV)
+
+    print("Saved products_dim and variants_dim 🚀")
