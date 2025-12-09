@@ -32,7 +32,7 @@ End-to-end Shopify ETL pipeline built with Python & MongoDB, designed for ingest
 - `notebooks/` – exploration & testing.
 - `docs/` – architecture and design notes.
 
-## Next Steps
+## Steps
 
 1. Define configuration pattern (env vars / .env).
 2. Implement basic Shopify client to fetch orders.
