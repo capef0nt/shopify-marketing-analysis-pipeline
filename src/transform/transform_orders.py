@@ -2,7 +2,7 @@ from pathlib import Path
 import json
 import csv
 
-# Resolve base dir as src/
+# Resolve base dir as src/ (same pattern as orders script)
 BASE_DIR = Path(__file__).resolve().parents[1]
 
 RAW_DIR = BASE_DIR / "data" / "raw"
@@ -38,10 +38,9 @@ def flatten_orders_to_line_items(orders: list[dict]) -> list[dict]:
         total_price = order.get("total_price")
         currency = order.get("currency")
         source_name = order.get("source_name")
-        referring_site = order.get("referring_site")
-
         customer = order.get("customer") or {}
         customer_id = customer.get("id")
+        referring_site = order.get("referring_site")
 
         shipping_address = order.get("shipping_address") or {}
         billing_address = order.get("billing_address") or {}
@@ -49,7 +48,6 @@ def flatten_orders_to_line_items(orders: list[dict]) -> list[dict]:
         shipping_city = shipping_address.get("city")
         shipping_province = shipping_address.get("province")
         shipping_country = shipping_address.get("country_code")
-
         billing_city = billing_address.get("city")
         billing_province = billing_address.get("province")
         billing_country = billing_address.get("country_code")
@@ -89,6 +87,7 @@ def flatten_orders_to_line_items(orders: list[dict]) -> list[dict]:
                 "quantity": quantity,
                 "price": price,
                 "line_total": line_total,
+                
             }
 
             rows.append(row)

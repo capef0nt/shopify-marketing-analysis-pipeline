@@ -1,41 +1,145 @@
-# shopify-marketing-data-pipeline
+# Shopify Marketing Analysis Pipeline
 
+A Python-based ETL pipeline to extract, transform, and prepare Shopify store data for marketing analysis and Power BI reporting.
 
-End-to-end Shopify ETL pipeline built with Python & MongoDB, designed for ingesting raw order, product, and customer data, normalizing line items, and generating analytics-ready datasets for Power BI.
+The pipeline extracts raw data from the Shopify Admin API, persists raw JSON responses under `data/raw/`, transforms the data into analytics-ready CSV files under `data/processed/`, and produces dimensional tables designed for a star-schema in Power BI.
 
-## Goals
+## Features
 
-- Ingest **Shopify orders, customers, and line items** (with full detail).
-- Store **raw JSON** in MongoDB (data-lake style).
-- Build **clean, analytics-ready tables** (sales by product, province, customer, etc.).
-- Feed **Power BI** dashboards to help marketing:
-  - Allocate budget by province / city.
-  - Track new collection vs old products.
-  - Monitor product life cycle.
+- **Shopify REST API extraction**: scripts to extract Orders (with line items), Customers, Products, and Variants. Raw responses are stored under `data/raw/` for reprocessing or audit.
+- **Transformation layer**: converts raw JSON into cleaned CSV dimension and fact tables suitable for reporting and BI tools.
+- **Power BI-ready model**: processed tables support dashboards for sales KPIs, customer segmentation, acquisition analysis, and LTV calculations.
 
-## Tech Stack
+## Produces
 
-- **Python** (ETL)
-- **Shopify API** (data source)
-- **MongoDB** (raw + curated layers)
-- **Power BI** (dashboards)
+- `order_items.csv` — Fact table at the line-item level (quantities, prices, totals, order metadata, referring site, customer, and geographic fields).
+- `customers_dim.csv` — Customer dimension with IDs, names, marketing preferences, total spent, total orders, and other Shopify metrics.
+- `products_dim.csv` — Product metadata (title, identifiers, collections).
+- `variants_dim.csv` — Variant-level details (variant title, ID, product association).
 
-## Structure
+## Repository Structure
 
-- `src/`
-  - `config.py` – config loading (API keys, DB URL).
-  - `shopify_client.py` – Shopify API wrapper (orders, customers, line items).
-  - `mongo_client.py` – MongoDB connection helpers.
-  - `extract_orders.py` – extraction of raw data into MongoDB.
-  - `transform_orders.py` – building clean tables for BI.
-  - `run_etl.py` – main entrypoint to run the pipeline.
-- `notebooks/` – exploration & testing.
-- `docs/` – architecture and design notes.
+```
+shopify-marketing-data-pipeline/
+├─ src/
+│  ├─ extract/
+│  │  ├─ shopify_customers.py
+│  │  ├─ shopify_orders.py
+│  │  ├─ shopify_products.py
+│  │  └─ utils.py
+│  ├─ transform/
+│  │  ├─ create_dim_date.py
+│  │  ├─ transform_customers.py
+│  │  ├─ transform_orders.py
+│  │  └─ transform_products.py
+│  └─ load/
+│     └─ mongo_loader.py
+├─ data/
+│  ├─ raw/
+│  │  ├─ customers_raw.json
+│  │  ├─ orders_raw.json
+│  │  └─ products_raw.json
+│  └─ processed/
+│     ├─ order_items.csv
+│     ├─ customers_dim.csv
+│     ├─ products_dim.csv
+│     └─ variants_dim.csv
+├─ docs/
+├─ notebooks/
+├─ tests/
+├─ requirements.txt
+└─ README.md
+```
 
-## Steps
+> Note: Filenames above reflect the current project layout; see the `src/` folder for exact module names.
 
-1. Define configuration pattern (env vars / .env).
-2. Implement basic Shopify client to fetch orders.
-3. Save raw responses into MongoDB.
-4. Build transformations for Power BI.
+## Setup
 
+Prerequisites: Python 3.10+ (or appropriate version from `requirements.txt`) and a Shopify Admin API access token.
+
+1. Clone the repository
+
+```bash
+git clone https://github.com/<your-username>/shopify-marketing-analysis-pipeline.git
+cd shopify-marketing-analysis-pipeline
+```
+
+2. Create a virtual environment and install dependencies
+
+PowerShell (Windows):
+
+```powershell
+python -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install -r requirements.txt
+```
+
+macOS / Linux (bash):
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+3. Environment variables
+
+Create a `.env` file (or set env vars) with the following values:
+
+```
+SHOPIFY_STORE_DOMAIN=<your-store.myshopify.com>
+SHOPIFY_ACCESS_TOKEN=<your-admin-api-access-token>
+SHOPIFY_API_VERSION=2025-10
+```
+
+4. Run extraction scripts
+
+```bash
+python src/extract/shopify_orders.py
+python src/extract/shopify_customers.py
+python src/extract/shopify_products.py
+```
+
+5. Run transformation scripts
+
+```bash
+python src/transform/transform_orders.py
+python src/transform/transform_customers.py
+python src/transform/transform_products.py
+```
+
+Processed CSVs will be written to `data/processed/`.
+
+## Working with the data (Analyst Guide)
+
+- The pipeline is modular so analysts can add calculated metrics either during transformation (Python) or inside Power BI (DAX).
+- Typical analyst enhancements:
+  - Custom LTV variants (profit, net revenue, tenure-based)
+  - Repeat purchase / cohort analysis
+  - Acquisition/source mapping using the `referring_site` field
+  - Integrate ad spend (Meta, Google) for ROAS and CAC calculations
+
+## Extending acquisition classification
+
+The `referring_site` (or equivalent field) is included in the processed order/item datasets. Map referring domains to acquisition sources either:
+
+- During transformation (Python): implement mapping logic in `src/transform/*` scripts.
+- In Power BI (DAX): create a calculated column using `SWITCH`/`CONTAINSSTRING` logic.
+
+## Operational metrics and other integrations
+
+- You can enrich the processed tables with delivery times, fulfillment status, refunds, and inventory/stock data for operational dashboards.
+- Consider loading processed CSVs into a data warehouse (Postgres, BigQuery) or a BI-ready DB for larger datasets.
+
+## Future enhancements
+
+- Schedule daily extraction with Airflow or a similar DAG scheduler.
+- Add cloud storage (S3, GCS, Azure Blob) for raw/processed artifacts.
+- Optional database load: Postgres, BigQuery, MongoDB.
+- Provide simple API endpoints for internal stakeholders.
+
+## Contributing
+
+Contributions are welcome. For major changes, please open an issue to discuss your approach before submitting a pull request.
+
+## License
+
+This project is released under the MIT License.
